@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>澜图 · 海流智能预报与作业决策平台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b5c8a'/%3E%3Cpath d='M5 12c3-2.6 6-2.6 9 0s6 2.6 9 0 6-2.6 9 0' stroke='%234fe3d4' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M5 21c3-2.6 6-2.6 9 0s6 2.6 9 0 6-2.6 9 0' stroke='%23ffffff' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="assets/style.css" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+<meta name="theme-color" content="#0b5c8a" />
+<meta name="description" content="澜图 · 融合潮汐先验与余流学习的多预见期海流预报与海上作业窗口决策平台" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="澜图" />
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#04283d" stroke-width="1.9" stroke-linecap="round">
+          <path d="M3 9c2.2-2 4.4-2 6.6 0S14 11 16.2 9 20.4 7 21 9"/>
+          <path d="M3 15c2.2-2 4.4-2 6.6 0S14 17 16.2 15 20.4 13 21 15"/>
+        </svg>
+      </div>
+      <div class="brand-txt">
+        <strong>澜图</strong>
+        <span>SEAFLOW ADVISOR</span>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
+        <span>态势总览</span>
+      </button>
+      <button class="nav-item" data-view="forecast">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 16l4.5-5 3.5 3 4-6 4 4"/><path d="M4 20h16"/></svg>
+        <span>智能预报</span>
+      </button>
+      <button class="nav-item" data-view="ops">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M9 14h3v3H9z"/></svg>
+        <span>作业窗口</span>
+      </button>
+      <button class="nav-item" data-view="model">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v3M14 3v3M10 18v3M14 18v3M3 10h3M3 14h3M18 10h3M18 14h3"/></svg>
+        <span>模型中心</span>
+      </button>
+      <button class="nav-item" data-view="about">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8.2v.1"/></svg>
+        <span>系统说明</span>
+      </button>
+    </nav>
+
+    <div class="rail-foot">
+      <div><b>PooledResidualLSTM</b></div>
+      <div>参数量 25,022 · 窗口 72 h</div>
+      <div>权重离线运行 · 无需联网</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">态势总览</h1>
+        <div class="sub" id="page-sub">东海及周边海域海流智能预报与海上作业决策</div>
+      </div>
+      <div class="topbar-right" id="topbar-right"></div>
+    </header>
+    <div id="root" class="view active"></div>
+  </main>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/weights.js"></script>
+<script src="assets/harmonics.js"></script>
+<script src="assets/lstm.js"></script>
+<script src="assets/charts.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  // 以 http(s) 打开时注册离线缓存，可“安装”为独立应用；file:// 直接打开时跳过
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>
