@@ -384,6 +384,48 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
   .tl-label { font-size: 9.5px; }
 }
 
+/* ---------- 数据导入 ---------- */
+.dz {
+  border: 1.6px dashed #b9cfe2;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f8fbfe, #f2f8fc);
+  padding: 26px 20px 22px;
+  text-align: center;
+  transition: border-color .16s, background .16s, transform .16s;
+  cursor: pointer;
+}
+.dz:hover { border-color: var(--brand-2); background: linear-gradient(180deg, #f5fbff, #eaf5fc); }
+.dz.over { border-color: var(--teal); background: #e9faf8; transform: scale(1.005); }
+.dz-ico {
+  width: 44px; height: 44px; margin: 0 auto 10px;
+  border-radius: 13px; display: grid; place-items: center;
+  background: linear-gradient(145deg, #d8eefc, #bfe4f7); color: var(--brand);
+  box-shadow: 0 6px 16px -8px rgba(11, 92, 138, .55);
+}
+.dz-ico svg { width: 22px; height: 22px; }
+.dz-t { font-size: 13.5px; color: var(--ink); font-weight: 600; }
+.dz-pick {
+  color: var(--brand-2); text-decoration: underline; text-underline-offset: 3px;
+  cursor: pointer; margin-left: 3px;
+}
+.dz-pick:hover { color: var(--brand); }
+.dz-s { margin-top: 8px; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+.dz-s code, .prose code, .code {
+  font-family: "Cascadia Mono", "Consolas", monospace;
+  background: #eef4fa; border: 1px solid #e0eaf3; border-radius: 5px;
+  padding: 1px 5px; font-size: 11px; color: #2b4a68;
+}
+.code {
+  display: block; padding: 8px 10px; margin: 6px 0;
+  white-space: pre; overflow-x: auto; color: #1f3d5c;
+}
+.warnbox {
+  margin-top: 12px; padding: 9px 12px; border-radius: 9px;
+  background: #fff8ec; border: 1px solid #f2dfbb; color: #8a5b12;
+  font-size: 11.5px; line-height: 1.7;
+}
+.warnbox.bad { background: #fdf1f0; border-color: #f2cfcc; color: #a63a34; }
+
 </style>
 <meta name="theme-color" content="#0b5c8a" />
 <meta name="description" content="澜图 · 融合潮汐先验与余流学习的多预见期海流预报与海上作业窗口决策平台" />
@@ -419,6 +461,10 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
       <button class="nav-item" data-view="ops">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M9 14h3v3H9z"/></svg>
         <span>作业窗口</span>
+      </button>
+      <button class="nav-item" data-view="upload">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16.5V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3.6A1.4 1.4 0 0 0 5.4 20h13.2A1.4 1.4 0 0 0 20 18.6V15"/></svg>
+        <span>数据导入</span>
       </button>
       <button class="nav-item" data-view="model">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v3M14 3v3M10 18v3M14 18v3M3 10h3M3 14h3M18 10h3M18 14h3"/></svg>
@@ -1438,6 +1484,7 @@ window.MODEL_WEIGHTS = {"meta":{"model_architecture":"PooledResidualLSTM","outpu
     overview: ['态势总览', '东海及周边海域 · 14 个海洋观测站 · 海流智能预报与作业决策'],
     forecast: ['智能预报', '潮汐先验 + 余流学习 · 24/72/168 h 多预见期 · 逐时流速与流向'],
     ops: ['作业窗口', '把预报翻译成可执行的施工时间窗 · 阈值可调 · 一键生成简报'],
+    upload: ['数据导入', '上传你自己的观测文件 · 自动识别格式 · 立即得到当前状态与多预见期预报'],
     model: ['模型中心', 'PooledResidualLSTM 结构、指标与消融实验'],
     about: ['系统说明', '技术路线 · 数据来源 · 应用场景 · 局限与改进'],
   };
@@ -1451,6 +1498,9 @@ window.MODEL_WEIGHTS = {"meta":{"model_architecture":"PooledResidualLSTM","outpu
     return /^-0\.?0*$/.test(s) ? s.slice(1) : s;
   };
   const f3 = (v) => f2(v, 3);
+  const p2 = (n) => String(n).padStart(2, '0');
+  const fmtYMD = (d) => (d ? `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` : '—');
+  const fmtYMDHM = (d) => (d ? `${fmtYMD(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}` : '—');
   const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
   function card(title, body, opt) {
     opt = opt || {};
@@ -1487,13 +1537,16 @@ window.MODEL_WEIGHTS = {"meta":{"model_architecture":"PooledResidualLSTM","outpu
     const t = L.updatedAt ? new Date(L.updatedAt) : null;
     const hm = t ? `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : '—';
     const tail = S.followLive ? '跟随中' : '已暂停';
+    const label = L.upload ? '上传数据' : (isReal ? '实时数据' : '模拟数据流');
     return `<span class="chip ${isReal ? 'ok' : 'loading'} live" data-act="toggle-live" title="${L.source || ''}｜${L.message || '点击切换是否跟随最新观测'}">`
-      + `<i class="dot"></i>${isReal ? '实时数据' : '模拟数据流'} · ${hm} 更新 · ${tail}</span>`;
+      + `<i class="dot"></i>${label} · ${hm} 更新 · ${tail}</span>`;
   }
 
   /** 拉一次实时状态；真实模式下同时把观测注入推理引擎 */
   async function probeLive() {
     if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
+    /* 上传模式优先：本地上传的观测不允许被线上探测覆盖 */
+    if (S.upload && S.upload.applied) { liveTimer = setTimeout(probeLive, 20000); return; }
     const ctrl = new AbortController();
     const to = setTimeout(() => ctrl.abort(), 3000);
     let st = null;
@@ -1551,9 +1604,10 @@ window.MODEL_WEIGHTS = {"meta":{"model_architecture":"PooledResidualLSTM","outpu
     $('#page-sub').textContent = sub;
     const t = E.timeOf(S.anchor);
     const online = E.stations().filter((s) => E.stationStatus(s.id, S.anchor).online).length;
+    const upMode = S.upload && S.upload.applied;
     $('#topbar-right').innerHTML = `
       ${chip(`数据时次 ${Ch.fmtMD(t)} ${Ch.fmtHM(t)}（北京时间）`)}
-      ${chip(`在线站位 ${online} / ${E.stations().length}`)}
+      ${chip(`${upMode ? '该时次在线站位' : '在线站位'} ${online} / ${E.stations().length}`)}
       ${liveChipHTML()}
       ${chip('模型已加载 · 浏览器内推理', 'ok')}`;
     bindLiveChip();
@@ -1710,7 +1764,16 @@ window.MODEL_WEIGHTS = {"meta":{"model_architecture":"PooledResidualLSTM","outpu
         <button class="btn ghost" style="margin-left:auto;white-space:nowrap" data-act="goto-gaemi">查看该过程 →</button>
       </div></div>`;
 
-    return `${kpis}
+    const upNote = (S.upload && S.upload.applied) ? `<div class="card" style="border-left:3px solid var(--brand-2);background:linear-gradient(90deg,#f6fbff,#fff);margin-bottom:14px">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div>
+          <h3 style="font-size:13px;margin-bottom:3px">上传数据模式 · 当前时次只有 ${S.upload.stationId}（${E.stationMeta(S.upload.stationId).name}）有观测</h3>
+          <div style="font-size:12px;color:var(--ink-2)">其余站位在该时次没有数据，所以显示为缺测。切换到 <b>智能预报</b> 或 <b>作业窗口</b> 可查看该站的完整逐时预报。</div>
+        </div>
+        <button class="btn ghost" style="margin-left:auto;white-space:nowrap" data-act="goto-upload">回到数据导入 →</button>
+      </div></div>` : '';
+
+    return `${upNote}${kpis}
       <div class="grid g-main" style="margin-top:14px">${map}${side}</div>
       <div class="grid g-3" style="margin-top:14px">${struct}${rankCard}${modelCard}</div>
       <div style="margin-top:14px">${banner}</div>`;
@@ -1745,6 +1808,8 @@ window.MODEL_WEIGHTS = {"meta":{"model_architecture":"PooledResidualLSTM","outpu
       S.view = 'forecast'; S.horizon = 72;
       syncNav(); render();
     });
+    const gu = $('[data-act="goto-upload"]');
+    if (gu) gu.addEventListener('click', () => { S.view = 'upload'; syncNav(); render(); window.scrollTo({ top: 0 }); });
   }
 
   /* ======================================================================
@@ -1798,8 +1863,10 @@ window.MODEL_WEIGHTS = {"meta":{"model_architecture":"PooledResidualLSTM","outpu
         <div class="log" id="fc-log" style="height:132px"></div>
       </div>`;
 
-    const metricsCard = card('回溯检验精度', `<div id="fc-metrics"></div>`,
-      { hint: `${st.name} · 2024 年 7–9 月窗口` });
+    const metricHint = (S.upload && S.upload.applied)
+      ? `${st.name} · 演示期（2024）指标，非本次上传数据`
+      : `${st.name} · 2024 年 7–9 月窗口`;
+    const metricsCard = card('回溯检验精度', `<div id="fc-metrics"></div>`, { hint: metricHint });
 
     const tableCard = card('逐 3 小时预报单', `<div id="fc-table" style="max-height:268px;overflow:auto"></div>`,
       { right: `<button class="btn ghost" data-act="csv">导出 CSV</button>` });
@@ -1871,7 +1938,9 @@ window.MODEL_WEIGHTS = {"meta":{"model_architecture":"PooledResidualLSTM","outpu
     let sxy = 0, sxx = 0, syy = 0;
     pairs.forEach((d) => { sxy += (d.x - mx) * (d.y - my); sxx += (d.x - mx) ** 2; syy += (d.y - my) ** 2; });
     const corr = sxy / Math.sqrt(sxx * syy || 1);
-    $('#scatter-note').innerHTML = `横轴实测、纵轴预报（m/s）；散点 ${pairs.length} 个（预见 1–${S.horizon} h）· 相关系数 <b>${corr.toFixed(2)}</b> · 拟合斜率 ${(sxy / (sxx || 1)).toFixed(2)}`;
+    $('#scatter-note').innerHTML = pairs.length
+      ? `横轴实测、纵轴预报（m/s）；散点 ${pairs.length} 个（预见 1–${S.horizon} h）· 相关系数 <b>${corr.toFixed(2)}</b> · 拟合斜率 ${(sxy / (sxx || 1)).toFixed(2)}`
+      : '当前起报时刻之后没有同期实测，散点为空。把「起报时刻」往前拖到数据覆盖范围内，即可用实测检验预报精度。';
     Ch.componentChart($('#fc-comp'), { points: fc.points });
 
     const step = S.horizon <= 24 ? 1 : S.horizon <= 72 ? 3 : 6;
@@ -2381,11 +2450,449 @@ window.MODEL_WEIGHTS = {"meta":{"model_architecture":"PooledResidualLSTM","outpu
   }
 
   /* ======================================================================
+     5. 数据导入（本地上传观测 → 接管全站）
+     ====================================================================== */
+
+  /** 观测文件解析结果缓存在 S.upload，页面重绘后仍可展示 */
+  function upChip() {
+    if (!S.upload || !S.upload.applied) return '';
+    return `<span class="chip ok"><i class="dot"></i>上传数据已接管 · ${S.upload.stationId}</span>`;
+  }
+
+  function viewUpload() {
+    const U = S.upload;
+    const st = U && U.stationId ? E.stationMeta(U.stationId) : null;
+
+    const dz = `<div class="dz${U && U.dragging ? ' over' : ''}" id="dz">
+        <div class="dz-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16.5V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/>
+            <path d="M4 15v3.6A1.4 1.4 0 0 0 5.4 20h13.2A1.4 1.4 0 0 0 20 18.6V15"/>
+          </svg>
+        </div>
+        <div class="dz-t">把观测文件拖到这里，或
+          <label class="dz-pick">选择文件<input type="file" id="up-file" accept=".txt,.csv,.tsv,.dat,text/plain,text/csv" hidden></label>
+        </div>
+        <div class="dz-s">
+          支持中央气象署浮标资料（<code>st yyyymmddhhmi Z V D QC</code>，流速公厘每秒）与 CSV（时间 + 流速/流向，或 时间 + u/v 分量）<br>
+          建议单个文件含全年逐时记录；模型需要起报前连续 72 h 的观测才能出预报
+        </div>
+      </div>`;
+
+    const fmtCard = card('文件格式说明', `<div class="prose" style="font-size:12px">
+        <p><b>① 浮标原始档</b>（.txt，直接上传，无需改动）：前 10 行是站点说明，从 <code>st&nbsp;&nbsp;yyyymmddhhmi&nbsp;&nbsp;Z&nbsp;&nbsp;V&nbsp;&nbsp;D&nbsp;&nbsp;QC</code> 之后是数据行，例如</p>
+        <pre class="code">46694A 202201010000    4 280 360  Q</pre>
+        <p>其中 V 为流速（公厘每秒，自动换算 m/s），D 为流向（去向，正北 0° 顺时针），Z 为水深，默认取 4 m 层。</p>
+        <p><b>② 通用 CSV</b>：表头需含时间列 + 流速/流向列（或 u/v 分量列），列名可用中英文，例如
+        <code>时间,流速,流向</code>、<code>time,speed,dir</code>、<code>time,u,v</code>；可选 <code>站点</code> 列以合并多站。</p>
+        <p style="color:var(--muted);font-size:11px">数据只在你的浏览器内解析，不会上传到任何服务器。</p>
+      </div>`, { hint: '自动识别' });
+
+    const left = card('上传观测文件', `${dz}${U && U.error ? `<div class="warnbox bad">${U.error}</div>` : ''}`,
+      { right: upChip() });
+
+    let body = `<div class="grid g-main">${left}${fmtCard}</div>`;
+
+    if (U && U.applied) {
+      const snap = U.snap;
+      const heads = U.heads || [];
+      const warn = (U.warn && U.warn.length)
+        ? `<div class="warnbox">${U.warn.map((w) => `<div>· ${w}</div>`).join('')}</div>` : '';
+
+      const sumCard = card('解析结果', `
+        <div class="stat-row">
+          <div class="stat"><div class="l">站点</div><div class="n" style="font-size:15px;padding-top:6px">${st ? st.name : U.stationId}</div></div>
+          <div class="stat"><div class="l">有效记录</div><div class="n num">${U.rows.toLocaleString()}<small> 条</small></div></div>
+          <div class="stat"><div class="l">时间范围</div><div class="n" style="font-size:12.5px;padding-top:6px">${fmtYMD(U.from)} — ${fmtYMD(U.to)}</div></div>
+          <div class="stat"><div class="l">逐时完整率</div><div class="n num">${(U.coverage * 100).toFixed(1)}<small> %</small></div></div>
+        </div>
+        ${warn}
+        <div class="foot-note">文件：${U.name}${U.depth != null ? ` · 取 ${U.depth} m 层` : ''}${U.filled ? ` · 补插 ${U.filled} h` : ''} · 可用起报时刻 ${U.anchors} 个 · 起报 ${fmtYMDHM(U.anchorTime)}</div>
+      `, { right: `<button class="btn ghost" data-act="up-clear">恢复演示数据</button>` });
+
+      const curCard = card('当前状态', `
+        <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+          <div id="up-compass"></div>
+          <div class="stat-row" style="flex:1;min-width:230px">
+            <div class="stat"><div class="l">实测流速</div><div class="n num">${f2(snap.speed)}<small> m/s</small></div></div>
+            <div class="stat"><div class="l">流向</div><div class="n num">${snap.dir.toFixed(0)}<small>° ${E.dirName(snap.dir)}</small></div></div>
+          </div>
+        </div>
+        <div class="stat-row" style="margin-top:8px">
+          <div class="stat"><div class="l">潮汐分量</div><div class="n num" style="color:#0f9f9f">${f2(snap.tideSpeed)}<small> m/s</small></div></div>
+          <div class="stat"><div class="l">余流分量</div><div class="n num" style="color:#6b5bd2">${f2(snap.resSpeed)}<small> m/s</small></div></div>
+          <div class="stat"><div class="l">观测时刻</div><div class="n" style="font-size:12.5px;padding-top:5px">${fmtYMD(snap.time)} ${Ch.fmtHM(snap.time)}</div></div>
+        </div>`, { hint: '由上传数据最新一条观测得到' });
+
+      const headRows = heads.map((h) => `<tr>
+          <td class="num">+${h.horizon}h</td>
+          <td class="num">${fmtYMD(h.targetTime)} ${Ch.fmtHM(h.targetTime)}</td>
+          <td class="r num"><b>${f3(h.speed)}</b></td>
+          <td class="r num">${h.dir.toFixed(0)}°</td>
+          <td class="r num" style="color:#0f9f9f">${f3(Math.hypot(h.tideU, h.tideV))}</td>
+          <td class="r num" style="color:#6b5bd2">${f3(Math.hypot(h.resU, h.resV))}</td></tr>`).join('');
+
+      const headCard = card('多预见期预报', `<table class="tbl">
+          <thead><tr><th>预见期</th><th>目标时刻</th><th class="r">预报流速</th><th class="r">流向</th>
+          <th class="r">潮汐分量</th><th class="r">余流分量</th></tr></thead>
+          <tbody>${headRows}</tbody></table>
+          <div class="foot-note">推理耗时 ${U.ms.toFixed(1)} ms · 权重在浏览器内运行，无需联网</div>`,
+        { hint: `${st ? st.name : U.stationId} · 起报 ${fmtYMDHM(U.anchorTime)}` });
+
+      const chartCard = card('逐时流速预报（未来 168 h）', `<div id="up-chart"></div>
+        <div class="legend" style="margin-top:6px">
+          <span><i style="background:#0b5c8a"></i>预报流速</span>
+          <span><i style="background:#1286b8;opacity:.35"></i>不确定带（±RMSE）</span>
+          <span><i style="background:#8fa3b8"></i>上传实测（回溯段）</span>
+          <span><i style="background:#d98515"></i>模型输出节点</span>
+        </div>`, { right: `<button class="btn ghost" data-act="up-csv">导出预报 CSV</button>` });
+
+      body = `${body}
+        <div style="margin-top:14px">${sumCard}</div>
+        <div class="grid g-2" style="margin-top:14px">${curCard}${headCard}</div>
+        <div style="margin-top:14px">${chartCard}</div>
+        <div class="foot-note" style="margin-top:10px">上传数据已接管该站位的全部页面：态势总览、智能预报、作业窗口都会用这份观测重新推理。
+        其余 13 个站位仍为演示数据。</div>`;
+    }
+
+    return body;
+  }
+
+  function paintUpload() {
+    const U = S.upload;
+    if (!U || !U.applied || !U.snap) return;
+    const snap = U.snap;
+    const hist = [];
+    for (let k = 7; k >= 0; k--) {
+      const s = E.snapshot(U.stationId, U.latestOffset - k * 3);
+      if (s) hist.push(s.dir);
+    }
+    if ($('#up-compass')) Ch.compass($('#up-compass'), { dir: snap.dir, speed: snap.speed, history: hist });
+    if ($('#up-chart') && U.fc) {
+      Ch.forecastChart($('#up-chart'), U.fc, { height: 300, dayStep: 24 });
+    }
+    const btn = $('[data-act="up-csv"]');
+    if (btn) btn.onclick = () => exportCsv(U.fc, E.stationMeta(U.stationId));
+  }
+
+  /* ---------- 解析 ---------- */
+
+  const CSV_ALIAS = {
+    time: ['time', 'datetime', 'date', 'timestamp', 't', '时间', '时刻', '日期', '日期时间', '观测时间', '时间utc'],
+    station: ['station', 'stationid', 'st', 'id', 'buoy', '站点', '站码', '站号', '站位', '浮标'],
+    u: ['u', 'ucomp', 'ums', 'east', 'u分量', '东向', '东西分量', '东分量'],
+    v: ['v', 'vcomp', 'vms', 'north', 'v分量', '北向', '南北分量', '北分量'],
+    speed: ['speed', 'spd', 'currentspeed', '流速', '流速ms', '速度', '流速mms'],
+    dir: ['dir', 'direction', 'heading', '流向', '方向', '流向deg', '流向度'],
+    depth: ['z', 'depth', '深度', '深度m'],
+  };
+
+  function normKey(s) {
+    return String(s || '').toLowerCase()
+      .replace(/[\s_\-()（）[\]]/g, '')
+      .replace(/m\/s|公厘每秒|毫米每秒|米每秒/g, 'ms')
+      .replace(/°/g, 'deg');
+  }
+
+  function parseTimeCell(raw) {
+    if (raw == null) return null;
+    const s = String(raw).trim().replace(/^["']|["']$/g, '');
+    if (!s) return null;
+    if (/^\d{12}$/.test(s)) {
+      const y = +s.slice(0, 4), mo = +s.slice(4, 6), d = +s.slice(6, 8), h = +s.slice(8, 10), mi = +s.slice(10, 12);
+      if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      return new Date(y, mo - 1, d, h, mi, 0, 0);
+    }
+    if (/^\d{10}$/.test(s)) return new Date(+s * 1000);
+    if (/^\d{13}$/.test(s)) return new Date(+s);
+    const m = s.match(/^(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})[日T ]*\s*(\d{1,2})?:?(\d{1,2})?:?(\d{1,2})?/);
+    if (m) {
+      const d = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+      if (!isNaN(d.getTime())) return d;
+    }
+    const d2 = new Date(s);
+    return isNaN(d2.getTime()) ? null : d2;
+  }
+
+  /** 中央气象署浮标档：st yyyymmddhhmi Z V D QC */
+  function parseBuoyTxt(text) {
+    const re = /^\s*([0-9A-Za-z]{4,10})\s+(\d{12})\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*([A-Za-z])?\s*$/;
+    const out = [];
+    let bad = 0;
+    text.split(/\r?\n/).forEach((line) => {
+      if (!line || !/\d{12}/.test(line)) return;
+      const m = line.match(re);
+      if (!m) { bad++; return; }
+      const t = parseTimeCell(m[2]);
+      if (!t) { bad++; return; }
+      out.push({ station: m[1].toUpperCase(), time: t, depth: +m[3], speedRaw: +m[4], dir: +m[5], unit: 'mm' });
+    });
+    return { rows: out, bad };
+  }
+
+  function splitCsvLine(line, sep) {
+    const cells = [];
+    let cur = '', q = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (q) {
+        if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === sep) { cells.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    cells.push(cur);
+    return cells;
+  }
+
+  function parseCsvText(text) {
+    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+    if (!lines.length) return { rows: [], bad: 0, error: '文件是空的' };
+    const head = lines[0];
+    const sep = (head.match(/\t/g) || []).length > (head.match(/,/g) || []).length ? '\t'
+      : (head.match(/;/g) || []).length > (head.match(/,/g) || []).length ? ';' : ',';
+    const cols = splitCsvLine(head, sep).map(normKey);
+
+    const find = (key) => {
+      const al = CSV_ALIAS[key].map(normKey);
+      for (let i = 0; i < cols.length; i++) if (al.indexOf(cols[i]) >= 0) return i;
+      return -1;
+    };
+    const iT = find('time'), iS = find('station'), iU = find('u'), iV = find('v');
+    const iSp = find('speed'), iD = find('dir'), iZ = find('depth');
+    if (iT < 0) return { rows: [], bad: 0, error: '没找到时间列，请把表头命名为 时间 / time / datetime' };
+    if ((iU < 0 || iV < 0) && (iSp < 0 || iD < 0)) {
+      return { rows: [], bad: 0, error: '没找到流速列，需要 流速+流向 或 u+v 两列' };
+    }
+    const speedHeader = iSp >= 0 ? head.split(sep)[iSp] : '';
+    const unit = /mm|公厘|毫米/i.test(speedHeader) ? 'mm' : 'auto';
+
+    const rows = [];
+    let bad = 0;
+    for (let k = 1; k < lines.length; k++) {
+      const c = splitCsvLine(lines[k], sep);
+      if (c.length < 3) { bad++; continue; }
+      const t = parseTimeCell(c[iT]);
+      if (!t) { bad++; continue; }
+      const num = (i) => (i >= 0 && c[i] != null && c[i] !== '' ? Number(String(c[i]).trim()) : NaN);
+      let u, v;
+      if (iU >= 0 && iV >= 0 && isFinite(num(iU)) && isFinite(num(iV))) {
+        u = num(iU); v = num(iV);
+      } else {
+        const sp = num(iSp), dg = num(iD);
+        if (!isFinite(sp) || !isFinite(dg)) { bad++; continue; }
+        const rad = dg * Math.PI / 180;
+        u = sp * Math.sin(rad); v = sp * Math.cos(rad);
+      }
+      rows.push({
+        station: iS >= 0 ? String(c[iS]).trim().toUpperCase() : null,
+        time: t, depth: iZ >= 0 ? num(iZ) : null,
+        u, v, speedRaw: Math.hypot(u, v), unit,
+      });
+    }
+    return { rows, bad };
+  }
+
+  /** 统一到 m/s，并按整点合并 */
+  function normalizeAndHourly(rows) {
+    const speeds = rows.map((r) => (r.u != null ? Math.hypot(r.u, r.v) : r.speedRaw)).filter((x) => isFinite(x)).sort((a, b) => a - b);
+    const med = speeds.length ? speeds[Math.floor(speeds.length / 2)] : 0;
+    const mm = rows.some((r) => r.unit === 'mm') || (rows.some((r) => r.unit === 'auto') && med > 5);
+
+    const map = new Map();
+    rows.forEach((r) => {
+      let u = r.u, v = r.v;
+      /* 只有流速+流向的记录，先按「流向为去向、正北 0° 顺时针」分解为分量 */
+      if (u == null || !isFinite(u)) {
+        const sp = isFinite(r.speedRaw) ? r.speedRaw : NaN;
+        const dg = isFinite(r.dir) ? r.dir : NaN;
+        if (!isFinite(sp) || !isFinite(dg)) return;
+        const rad = dg * Math.PI / 180;
+        u = sp * Math.sin(rad);
+        v = sp * Math.cos(rad);
+      }
+      if (mm) { u /= 1000; v /= 1000; }
+      const h = Math.round(r.time.getTime() / 3600e3) * 3600e3;
+      const acc = map.get(h) || { n: 0, u: 0, v: 0 };
+      acc.n++; acc.u += u; acc.v += v;
+      map.set(h, acc);
+    });
+    const list = Array.from(map.entries()).sort((a, b) => a[0] - b[0])
+      .map(([h, a]) => ({ time: new Date(h), u: a.u / a.n, v: a.v / a.n }));
+    return { list, mm };
+  }
+
+  /** 缺测小时线性补插（间隔过大则不补，避免伪造长时段数据） */
+  function fillGaps(list, maxGapH) {
+    if (list.length < 2) return { list, filled: 0 };
+    const out = [list[0]];
+    let filled = 0;
+    for (let i = 1; i < list.length; i++) {
+      const a = out[out.length - 1], b = list[i];
+      const gapH = Math.round((b.time.getTime() - a.time.getTime()) / 3600e3);
+      if (gapH > 1 && gapH <= maxGapH + 1) {
+        for (let k = 1; k < gapH; k++) {
+          const t = k / gapH;
+          out.push({
+            time: new Date(a.time.getTime() + k * 3600e3),
+            u: a.u + (b.u - a.u) * t, v: a.v + (b.v - a.v) * t, fill: true,
+          });
+          filled++;
+        }
+      }
+      out.push(b);
+    }
+    return { list: out, filled };
+  }
+
+  function applyUpload(text, fileName) {
+    const U = { name: fileName, applied: false, error: null, warn: [] };
+    let parsed;
+    if (/st\s+yyyymmddhhmi|\d{12}/.test(text.slice(0, 4000)) && /[0-9A-Za-z]{4,10}\s+\d{12}\s+\d/.test(text)) {
+      parsed = parseBuoyTxt(text);
+      U.kind = 'buoy';
+    } else {
+      parsed = parseCsvText(text);
+      U.kind = 'csv';
+    }
+    if (parsed.error) { U.error = parsed.error; S.upload = U; render(); return; }
+
+    let rows = parsed.rows.filter((r) => isFinite(r.u) || isFinite(r.speedRaw));
+    if (!rows.length) {
+      U.error = `没有解析到有效记录（异常行 ${parsed.bad} 条）。请确认文件是浮标原始档或含表头的 CSV。`;
+      S.upload = U; render(); return;
+    }
+
+    // 站点归属：优先文件里的站码，其次当前站点
+    const fileSt = rows.find((r) => r.station) ? rows.find((r) => r.station).station : null;
+    let stationId = fileSt && E.stationMeta(fileSt) ? fileSt : S.station;
+    if (fileSt && !E.stationMeta(fileSt)) {
+      U.warn.push(`文件里的站码 ${fileSt} 不在本站点表中，已按「${E.stationMeta(stationId).name}」处理`);
+    }
+    rows = rows.filter((r) => !r.station || r.station === fileSt || !fileSt);
+
+    // 深度层：默认 4 m，其次取出现最多的层
+    let depth = null;
+    const dz = rows.map((r) => r.depth).filter((d) => d != null && isFinite(d));
+    if (dz.length) {
+      const want = E.stationMeta(stationId).depth || 4;
+      const uniq = Array.from(new Set(dz)).sort((a, b) => a - b);
+      depth = uniq.reduce((best, d) => (Math.abs(d - want) < Math.abs(best - want) ? d : best), uniq[0]);
+      const keep = rows.filter((r) => r.depth == null || r.depth === depth);
+      if (keep.length) rows = keep;
+      if (uniq.length > 1) U.warn.push(`文件含 ${uniq.length} 个深度层，已取 ${depth} m（最接近站点标称深度）`);
+    }
+    U.depth = depth;
+
+    const norm = normalizeAndHourly(rows);
+    const rawList = norm.list;
+    if (!rawList.length) { U.error = '时间列解析失败，未能得到有效时刻'; S.upload = U; render(); return; }
+    if (norm.mm) U.warn.push('流速按公厘每秒（mm/s）换算为 m/s');
+
+    const spanH = Math.round((rawList[rawList.length - 1].time - rawList[0].time) / 3600e3) + 1;
+    const coverage = rawList.length / spanH;
+
+    const gap = fillGaps(rawList, 6);
+    const list = gap.list;
+    if (gap.filled) U.warn.push(`对 ${gap.filled} 个缺测小时做线性插值（相邻观测间隔 ≤ 6 h），用于凑成连续 72 h 输入窗口`);
+
+    // 注入推理引擎（覆盖该站的观测层）
+    E.injectLive(stationId, list.map((p) => [p.time.toISOString(), p.u, p.v]));
+
+    const lastIso = list[list.length - 1].time.toISOString();
+    const na = E.nearestAnchor(stationId, lastIso);
+    if (!na) {
+      U.error = '数据不足以构成 72 h 连续窗口（模型需要起报前 72 小时逐时观测），当前只能给出状态、无法出预报。';
+      U.applied = false;
+      S.upload = U;
+      // 仍把最新观测展示出来
+      render();
+      return;
+    }
+
+    const anchorOffset = na.offset;
+    const fc = E.forecast(stationId, anchorOffset, 168);
+    const snap = E.snapshot(stationId, E.offsetOfTime(list[list.length - 1].time));
+    const heads = E.meta.horizons.map((hz) => E.predictAt(stationId, hz, anchorOffset)).filter(Boolean);
+
+    Object.assign(U, {
+      applied: true, stationId, rows: rawList.length, filled: gap.filled,
+      from: rawList[0].time, to: rawList[rawList.length - 1].time,
+      coverage, anchors: E.anchorsOf(stationId).length, anchorTime: E.timeOf(anchorOffset),
+      latestOffset: E.offsetOfTime(rawList[rawList.length - 1].time),
+      snap, heads, fc, ms: fc.ms,
+    });
+    if (coverage < 0.6) U.warn.push(`原始逐时完整率仅 ${(coverage * 100).toFixed(0)}%，缺测较多，预报可信度下降；建议换用记录更完整的文件`);
+    if (heads.length < 3) U.warn.push('部分预见期缺少潮汐解析结果，已自动省略');
+
+    S.upload = U;
+    S.station = stationId;
+    S.anchor = anchorOffset;
+    S.followLive = true;
+    S.liveStation = stationId;
+    S.log = [];
+    S.live = {
+      mode: 'real', upload: true, dataTime: lastIso, updatedAt: new Date().toISOString(),
+      source: `本地上传 · ${fileName}`, message: `${list.length} 条观测 · ${stationId}`,
+    };
+    render();
+    toast(`已载入 ${list.length} 条观测，${stationId} 的预报已用你的数据重算`);
+  }
+
+  function bindUpload() {
+    const input = $('#up-file');
+    const dz = $('#dz');
+    if (input) {
+      input.onchange = () => {
+        const f = input.files && input.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => applyUpload(String(rd.result || ''), f.name);
+        rd.readAsText(f, 'utf-8');
+      };
+    }
+    if (dz) {
+      ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => {
+        e.preventDefault(); dz.classList.add('over');
+      }));
+      ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => {
+        e.preventDefault(); dz.classList.remove('over');
+      }));
+      dz.addEventListener('drop', (e) => {
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => applyUpload(String(rd.result || ''), f.name);
+        rd.readAsText(f, 'utf-8');
+      });
+      dz.addEventListener('click', (e) => {
+        if (e.target.closest('.dz-pick') || e.target.tagName === 'INPUT') return;
+        const inp = $('#up-file');
+        if (inp) inp.click();
+      });
+    }
+    const clr = $('[data-act="up-clear"]');
+    if (clr) clr.onclick = () => {
+      E.clearLive(S.upload ? S.upload.stationId : null);
+      S.upload = null;
+      S.live = null;
+      S.liveStation = null;
+      S.log = [];
+      /* 起报时刻拉回演示期，否则其他站位在该时次没有数据 */
+      const na = E.nearestAnchor(S.station, D.meta.presets[0].time);
+      if (na) S.anchor = na.offset;
+      render();
+      toast('已恢复演示数据');
+    };
+  }
+
+  /* ======================================================================
      渲染调度
      ====================================================================== */
   function render() {
     /* 切换站点后，真实模式下需要换成该站的实时观测 */
-    if (S.live && S.live.mode === 'real' && S.liveStation !== S.station && !S.liveBusy) {
+    if (!(S.upload && S.upload.applied) && S.live && S.live.mode === 'real' && S.liveStation !== S.station && !S.liveBusy) {
       S.liveStation = S.station;
       probeLive();
     }
@@ -2393,6 +2900,7 @@ window.MODEL_WEIGHTS = {"meta":{"model_architecture":"PooledResidualLSTM","outpu
     if (S.view === 'overview') root.innerHTML = viewOverview();
     else if (S.view === 'forecast') root.innerHTML = viewForecast();
     else if (S.view === 'ops') root.innerHTML = viewOps();
+    else if (S.view === 'upload') root.innerHTML = viewUpload();
     else if (S.view === 'model') root.innerHTML = viewModel();
     else root.innerHTML = viewAbout();
 
@@ -2401,6 +2909,7 @@ window.MODEL_WEIGHTS = {"meta":{"model_architecture":"PooledResidualLSTM","outpu
     if (S.view === 'overview') paintOverview();
     else if (S.view === 'forecast') { paintForecast(); bindForecast(); }
     else if (S.view === 'ops') { paintOps(); bindOpsCommon(); }
+    else if (S.view === 'upload') { paintUpload(); bindUpload(); }
     else if (S.view === 'model') paintModel();
   }
 
